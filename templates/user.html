@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>员工管理</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      .btn-hover {
+        transition: all 0.3s ease;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      /* 分页样式（和房间页面完全一致） */
+      .pagination-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+      }
+
+      .page-info {
+        font-size: 0.875rem;
+        color: #6b7280;
+      }
+
+      .pagination-buttons button {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.375rem;
+        background-color: #fff;
+        color: #3b4252;
+        cursor: pointer;
+        transition:
+          background-color 0.2s,
+          border-color 0.2s;
+      }
+
+      .pagination-buttons button.active {
+        background-color: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+      }
+
+      .pagination-buttons button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 页面容器（和房间页面类名、结构完全一致） -->
+    <div id="page-user" class="page-content hidden">
+      <!-- 标题区（位置、间距、响应式完全对齐） -->
+      <div
+        class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6"
+      >
+        <div>
+          <h2
+            class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-neutral-dark"
+          >
+            员工管理
+          </h2>
+          <p class="text-gray-500">查看和管理所有员工账号信息</p>
+        </div>
+        <div class="mt-4 md:mt-0 flex gap-3">
+          <button
+            id="add-user-btn"
+            class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors btn-hover"
+          >
+            <i class="fa-solid fa-plus mr-2"></i>添加员工
+          </button>
+        </div>
+      </div>
+
+      <!-- 筛选器（网格布局、输入框大小和房间页面完全一致） -->
+      <div class="bg-white rounded-xl p-4 card-shadow mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >用户名</label
+            >
+            <input
+              type="text"
+              placeholder="搜索用户名"
+              id="search-user-username"
+              class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >员工姓名</label
+            >
+            <input
+              type="text"
+              placeholder="搜索员工姓名"
+              id="search-user-name"
+              class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >角色类型</label
+            >
+            <select
+              id="filter-user-role"
+              class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            >
+              <option value="">全部</option>
+              <option value="0">普通员工</option>
+              <option value="1">管理员</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button
+              id="filter-user-btn"
+              class="w-full px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+            >
+              <i class="fa-solid fa-search mr-2"></i>搜索
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 员工列表（卡片大小、表格样式和房间页面完全一致） -->
+      <div class="bg-white rounded-xl card-shadow overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full">
+            <thead>
+              <tr class="bg-gray-50 text-left text-gray-500 text-sm">
+                <th class="px-6 py-3 font-medium">ID</th>
+                <th class="px-6 py-3 font-medium">用户名</th>
+                <th class="px-6 py-3 font-medium">姓名</th>
+                <th class="px-6 py-3 font-medium">邮箱</th>
+                <th class="px-6 py-3 font-medium">角色</th>
+                <th class="px-6 py-3 font-medium">操作</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 分页条（和房间页面样式完全一致） -->
+      <div class="pagination-container" id="user-pagination-container">
+        <div class="page-info" id="user-page-info"></div>
+        <div class="pagination-buttons" id="user-pagination-buttons"></div>
+      </div>
+    </div>
+
+    <!-- 员工模态框（大小、位置、动画和房间模态框完全一致） -->
+    <div
+      id="user-modal"
+      class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center"
+    >
+      <div
+        class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto transform transition-all duration-300 scale-95 opacity-0"
+        id="user-modal-content"
+      >
+        <div class="p-6 border-b">
+          <div class="flex items-center justify-between">
+            <h3
+              class="text-xl font-bold text-neutral-dark"
+              id="user-modal-title"
+            >
+              添加员工
+            </h3>
+            <button
+              id="close-user-modal"
+              class="text-gray-400 hover:text-gray-500"
+            >
+              <i class="fa-solid fa-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <form id="user-form" class="space-y-4">
+            <!-- 隐藏字段：员工ID -->
+            <input type="hidden" id="user-id" name="id" />
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- 用户名 -->
+              <div class="space-y-2">
+                <label
+                  for="username"
+                  class="block text-sm font-medium text-gray-700"
+                >
+                  用户名 <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="username"
+                  name="username"
+                  required
+                  pattern="[A-Za-z0-9_]+"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary"
+                  placeholder="格式：admin 或 emp_001"
+                />
+              </div>
+
+              <!-- 姓名 -->
+              <div class="space-y-2">
+                <label
+                  for="full_name"
+                  class="block text-sm font-medium text-gray-700"
+                >
+                  姓名 <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="full_name"
+                  name="full_name"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary"
+                  placeholder="请输入员工姓名"
+                />
+              </div>
+
+              <!-- 密码 -->
+              <div class="space-y-2" id="password-group">
+                <label
+                  for="password"
+                  class="block text-sm font-medium text-gray-700"
+                >
+                  初始密码 <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  id="password"
+                  name="password"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary"
+                  placeholder="设置初始登录密码"
+                />
+              </div>
+
+              <!-- 邮箱 -->
+              <div class="space-y-2">
+                <label
+                  for="email"
+                  class="block text-sm font-medium text-gray-700"
+                >
+                  电子邮箱
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary"
+                  placeholder="可选：user@example.com"
+                />
+              </div>
+
+              <!-- 角色类型 -->
+              <div class="space-y-2 md:col-span-2">
+                <label
+                  for="role_type"
+                  class="block text-sm font-medium text-gray-700"
+                >
+                  角色类型 <span class="text-red-500">*</span>
+                </label>
+                <select
+                  id="role_type"
+                  name="role_type"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary appearance-none bg-white"
+                >
+                  <option value="0">普通员工</option>
+                  <option value="1">管理员</option>
+                </select>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="p-6 border-t flex justify-end gap-3">
+          <button
+            id="cancel-user-btn"
+            class="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-neutral-dark hover:bg-gray-50 transition-colors"
+          >
+            取消
+          </button>
+          <button
+            id="save-user-btn"
+            class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors btn-hover"
+            type="submit"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/js/user.js"></script>
+  </body>
+</html>
